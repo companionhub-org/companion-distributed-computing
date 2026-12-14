@@ -1,0 +1,13 @@
+# Physical test manifest (fill in, no secrets)
+- Release SHA256 / Python versions:
+- UTC date / independent tester (optional pseudonym):
+- Coordinator ID, CPU model, physical/logical cores, RAM, OS, power plan:
+- Worker A ID, CPU model, physical/logical cores, RAM, OS, power plan, slots, separate physical device yes/no:
+- Worker B ID, CPU model, physical/logical cores, RAM, OS, power plan, slots, separate physical device yes/no:
+- Other workers:
+- Coordinator also worker? VM/container/quota? Any other running processes?
+- Network wired/Wi-Fi, link speeds, measured ping RTT and loss (no private IPs in public copy):
+- TLS enabled, fixed policy, lease length, chunk size, random order seed, warmup count:
+- Fault action actual UTC, node ID, disconnect/reconnect or process stop, observed retry / completion UTC:
+- Raw JSONL filenames, audit / verification, failures and anomalies:
+- Permission from device owners, separate physical machines verified by tester:

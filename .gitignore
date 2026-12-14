@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+*.sqlite3*
+benchmark-local.json
+dc-private/
+**/worker.json
+**/admin.json
+**/nodes.json
+**/stop.request
+**/server-key.pem
+**/ca-key.pem
+*.db
+*.db-wal
+*.db-shm
+# New experiment output and private evidence should be reviewed before publication.
+baselines/reproduce/
+**/private-ledger.jsonl
+*.process.log

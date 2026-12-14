@@ -1,0 +1,29 @@
+# Reproduction and evaluation guide
+
+Run from repository root. Runtime Python 3.10+; observed environment Python 3.13.5/Linux. Tests use stdlib, except OpenSSL command-line for generated TLS test certificate (test skips if missing). Never reuse test certificates in deployment.
+
+```sh
+python -m unittest discover -s tests -v
+python examples/benchmark.py --size 1000000 --chunk 100000 --workers 1 2 4 --repeats 3 --output evidence/new-benchmark.json
+python examples/scheduler_model.py
+```
+
+Benchmark launches fresh local coordinator and worker subprocesses per run; uses temporary databases and port allocation; randomizes 27 combinations with seed 8731; measures coordinator elapsed seconds from job submission to terminal commit (includes worker pool startup/dispatch, polling and aggregation). Also measures direct serial reference three times. Every benchmark job checks reference result and audit; worker failure kills one process group after an active lease and asserts retry; restart kills coordinator after an active lease and reopens same database. Windows process-tree termination via taskkill is implemented but not tested here. Logs and JSON are supplied; use a different output filename to preserve original evidence. Benchmark assumes exclusive availability of the temporary local port; a collision can fail a run. It uses Python `assert` for checks: do not run with `-O`.
+
+Scheduler model uses actual state machine with a virtual clock and stipulated service rates, not physical timing. Two speed profiles (homogeneous and heterogeneous), two per-task overheads, three target durations and two policies. Real kernel computes correct numerical results; virtual service times use estimated cost / stipulated speed + overhead. No network congestion, speed variation, failures or asynchronous I/O. It is a sensitivity study, not hardware performance validation. Script overwrites `evidence/scheduler-model.json`; save the original first.
+
+## Browser test (optional)
+`examples/browser_smoke.py` requires Playwright Python package and a local Chromium installation (not runtime dependencies). Run `python examples/browser_smoke.py --chromium /path/to/chromium --output evidence/new-browser.json`. Tests dashboard login, submission, result display, cancellation, read-only authorization and JavaScript page errors against a local server. The supplied attempt failed at navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`); no successful browser result is claimed. Node.js syntax check passed. Test script itself is not yet validated end to end. Run on a system that permits access to your own local test server.
+
+## Proposed independent LAN evaluation (not performed)
+1. Record hardware/CPU model, physical devices, OS/Python, cores and quotas, power state, RAM, network link/RTT, TLS setup and versions. Use actual distinct machines, not just processes.
+2. Establish direct serial and fixed baselines with the same kernel and input. Compare FIFO, fixed and adaptive at 1/2/4+ devices; vary task sizes, network RTT and speed imbalance. Record elapsed time, speedup over direct serial, efficiency, completed items, retry counts, per-node throughput, scheduling overhead, task count and correctness.
+3. Pre-register workload set and parameter selection. Randomize run order; include warm-up policy and at least 10–30 repeated runs per condition if feasible. Report raw data, median, spread, uncertainty and failures; avoid cherry-picking. Separate parameter tuning from final evaluation.
+4. Crash one worker during an active task, disconnect network, restart coordinator with same database, cancel a job, and verify exact ranges via audit. Test response loss and delay. Do not infer high availability from coordinator restart.
+5. Compare against a straightforward multiprocessing baseline (not just serial), and relevant established tools with equivalent workloads before making novelty/performance claims. This comparison remains future work; no claim that this prototype outperforms other frameworks.
+
+## Evidence index
+`evidence/test-results.txt`: actual 35-test transcript. `benchmark.json` and `.log`: measured local subprocess runs. `scheduler-model.json` and `.log`: synthetic model. `browser.log`: blocked browser attempt. `v0.2/`: historical files, not measurements of this release. `SHA256SUMS.txt`: checksums of files included in package (excluding itself). CI workflow is configuration only; independent CI execution is pending.
+
+## v0.4 current evaluation
+Use `examples/qualification.py` and `examples/analyze_qualification.py`; older benchmark remains as v0.3 compatibility baseline. New suite uses identical chunks in serial, spawned ProcessPool and fresh loopback coordinator+workers. Serial and pool include execution/aggregation; pool includes startup/shutdown; HTTP timer starts after registration and includes submission, lazy worker pool startup, polling, aggregation. Setup reported separately; timing boundaries are not identical and explicitly documented. Fixed random order, exact result (integer) or tolerance (floating), audit, raw JSONL each trial. Status RTT is HTTP application request latency, not wire latency. Worker body bytes exclude HTTP headers/TLS/transport overhead. Task service is lease-to-completion wall-clock, including queues and polling. Slot CPU fraction uses accepted task CPU only, not full system utilization; failure case excludes lost attempt CPU, and denominator uses original slots. No large-payload workload, because system lacks a distributed data plane. Vary chunk size to test dispatch overhead instead. Run external comparisons in separate environments (Dask namespace conflicts) with identical kernels, chunk boundaries, worker process counts, hardware and timing definitions; report cold and warm runs separately. `docs/LAN_PROTOCOL.md` replaces proposed LAN steps with runnable instructions. Evidence v0.3 copied under evidence/v0.3. No license or external review claim.

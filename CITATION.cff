@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "Companion Distributed Computing"
+type: software
+authors:
+  - given-names: Abdulaziz
+    family-names: R.
+license: MIT
+version: "0.5.0"
