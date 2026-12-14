@@ -1,0 +1,20 @@
+name: Regression tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify release files
+        run: sha256sum -c SHA256SUMS.txt --quiet
+      - name: Install optional numerical backend
+        run: python -m pip install numpy==2.3.5
+      - run: python -m unittest discover -s tests -v
